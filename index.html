@@ -54,6 +54,34 @@
             white-space: nowrap;
         }
 
+        .music-btn {
+            position: fixed;
+            top: 18px;
+            right: 20px;
+            z-index: 25;
+            padding: 8px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 999px;
+            background: rgba(43, 11, 48, 0.4);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            color: rgba(255, 255, 255, 0.95);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.3s ease;
+        }
+
+        .music-btn:hover {
+            transform: scale(1.05);
+            background: rgba(255, 39, 93, 0.5);
+            box-shadow: 0 8px 25px rgba(255, 39, 93, 0.4);
+        }
+
         /* Smooth animated gradient background */
         @keyframes gradientBG {
             0% {
@@ -907,6 +935,14 @@
         <div class="flag" style="--d: 1.2s; --c: #66ccff;"></div>
     </div>
 
+    <!-- Background Audio Element -->
+    <audio id="backgroundMusic" src="chal-khwabon-mein.mp3" loop preload="auto"></audio>
+
+    <!-- Music Control Toggle Button -->
+    <button class="music-btn" id="musicToggleBtn" onclick="toggleMusic()" aria-label="Toggle Music">
+        🎵 <span id="musicBtnText">Play Music</span>
+    </button>
+
     <!-- Ambient floating particles -->
     <div class="particles" id="particles"></div>
 
@@ -1021,14 +1057,44 @@
     </div>
 
     <script>
-        // Browsers allow sound after a user interaction, so start it on the first tap as well.
         const backgroundMusic = document.getElementById('backgroundMusic');
+        const musicToggleBtn = document.getElementById('musicToggleBtn');
+        const musicBtnText = document.getElementById('musicBtnText');
+
+        function updateMusicButton() {
+            if (!backgroundMusic) return;
+            if (backgroundMusic.paused) {
+                if (musicBtnText) musicBtnText.textContent = 'Play Music';
+            } else {
+                if (musicBtnText) musicBtnText.textContent = 'Pause Music';
+            }
+        }
+
         function startBackgroundMusic() {
-            backgroundMusic.play().catch(() => {
-                // The next interaction will retry if the browser initially blocks autoplay.
+            if (!backgroundMusic) return;
+            backgroundMusic.play().then(() => {
+                updateMusicButton();
+            }).catch((err) => {
+                console.log('Autoplay blocked or pending interaction:', err);
             });
         }
-        document.addEventListener('pointerdown', startBackgroundMusic, { once: true });
+
+        function toggleMusic() {
+            if (!backgroundMusic) return;
+            if (backgroundMusic.paused) {
+                backgroundMusic.play().then(() => {
+                    updateMusicButton();
+                }).catch((err) => console.log('Playback error:', err));
+            } else {
+                backgroundMusic.pause();
+                updateMusicButton();
+            }
+        }
+
+        // Browsers allow sound after user interaction - attempt on any tap/click
+        ['pointerdown', 'click', 'touchstart'].forEach(evt => {
+            document.addEventListener(evt, startBackgroundMusic, { once: true });
+        });
 
         // Setup Ambient Floating Particles
         const particlesContainer = document.getElementById('particles');
@@ -1058,6 +1124,7 @@
 
         // Logic for Gift Reveal
         function revealGift() {
+            startBackgroundMusic();
             const gift = document.getElementById('giftWrapper');
             const cakeScene = document.getElementById('cakeScene');
 
